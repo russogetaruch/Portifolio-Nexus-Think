@@ -199,7 +199,7 @@
   const typing = () => {
     const el = document.createElement("div");
     el.className = "msg msg--out msg--typing";
-    el.innerHTML = "<i></i><i></i><i></i>";
+    for (let i = 0; i < 3; i++) el.appendChild(document.createElement("i"));
     chat.appendChild(el);
     return el;
   };
@@ -209,7 +209,7 @@
   const runChat = async () => {
     try {
       while (true) {
-        chat.innerHTML = "";
+        chat.replaceChildren();
         for (const m of script) {
           if (m.from === "out") {
             status.textContent = "digitando…";
@@ -244,14 +244,19 @@
   // ---------- Formulário → WhatsApp ----------
   const form = $("#contactForm");
   const errorEl = $("#formError");
+  const sanitize = (val, max, allowNewlines = false) => {
+    const pattern = allowNewlines ? /[\u0000-\u0009\u000B-\u001F\u007F]/g : /[\u0000-\u001F\u007F]/g;
+    return String(val || "").replace(pattern, "").trim().slice(0, max);
+  };
+
   if (form) {
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       const data = new FormData(form);
-      const nome = String(data.get("nome") || "").trim();
-      const empresa = String(data.get("empresa") || "").trim();
-      const interesse = String(data.get("interesse") || "").trim();
-      const mensagem = String(data.get("mensagem") || "").trim();
+      const nome = sanitize(data.get("nome"), 80);
+      const empresa = sanitize(data.get("empresa"), 80);
+      const interesse = sanitize(data.get("interesse"), 80);
+      const mensagem = sanitize(data.get("mensagem"), 600, true);
 
       if (nome.length < 2) { errorEl.textContent = "Informe seu nome."; return; }
       if (!interesse) { errorEl.textContent = "Selecione o seu interesse."; return; }
@@ -265,7 +270,7 @@
         mensagem && `*Mensagem:* ${mensagem}`,
       ].filter(Boolean).join("\n");
 
-      const win = window.open(waLink(text), "_blank");
+      const win = window.open(waLink(text), "_blank", "noopener,noreferrer");
       if (win) win.opener = null;
       else window.location.href = waLink(text);
       form.reset();
